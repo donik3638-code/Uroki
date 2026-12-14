@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Расписание и Таймер</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0D0D0D;
+    --surface-hover: #171717;
+    --accent: #FFFFFF;
+    --accent-dim: rgba(255, 255, 255, 0.12);
+    --text-main: #FFFFFF;
+    --text-muted: #8A8A8A;
+    --border: #222222;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Main Widget Card */
+  .widget-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s ease;
+  }
+
+  .widget-card.warning-mode {
+    border-color: #FFFFFF;
+  }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #000000;
+    background: #FFFFFF;
+    padding: 4px 10px;
+    border-radius: 999px;
+    transition: all 0.3s ease;
+  }
+
+  .clock-now {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .subject-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .subject-title {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-main);
+  }
+
+  .room-pill {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    background: var(--accent-dim);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .room-pill.empty {
+    display: none;
+  }
+
+  .lesson-time-range {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+  }
+
+  .timer-box {
+    background: var(--bg);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .timer-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .timer-value {
+    font-size: 28px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #FFFFFF;
+    letter-spacing: 0.02em;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: #1A1A1A;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #FFFFFF;
+    border-radius: 999px;
+    transition: width 0.5s linear;
+  }
+
+  .next-lesson-bar {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    gap: 8px;
+  }
+
+  .next-label {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .next-name {
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: right;
+  }
+
+  /* Alert Banner */
+  .alert-banner {
+    display: none;
+    background: #FFFFFF;
+    color: #000000;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    animation: pulse 1.4s infinite;
+  }
+
+  .alert-banner.active {
+    display: block;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.78; }
+  }
+
+  /* Controls */
+  .controls-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 11px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .btn:active {
+    background: var(--surface-hover);
+  }
+
+  .btn.active-toggle {
+    border-color: #FFFFFF;
+    color: #000000;
+    background: #FFFFFF;
+  }
+
+  /* Day Tabs & Full Schedule */
+  .schedule-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px;
+  }
+
+  .day-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .day-tab {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 0;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+
+  .day-tab.selected {
+    background: #FFFFFF;
+    color: #000000;
+    border-color: #FFFFFF;
+  }
+
+  .lesson-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lesson-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid transparent;
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .lesson-item.current {
+    border-color: #FFFFFF;
+    background: #141414;
+  }
+
+  .lesson-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .lesson-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .lesson-item.current .lesson-num {
+    background: #FFFFFF;
+    color: #000000;
+  }
+
+  .lesson-name {
+    font-weight: 600;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lesson-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .lesson-room {
+    font-size: 11px;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #1C1C1C;
+    border: 1px solid #2E2E2E;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .lesson-room.empty {
+    display: none;
+  }
+
+  .lesson-time {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="alertBanner" class="alert-banner">
+    ⏰ Через 2 минуты звонок!
+  </div>
+
+  <div id="widgetCard" class="widget-card">
+    <div class="top-row">
+      <span id="statusBadge" class="status-badge">ЗАГРУЗКА</span>
+      <span id="clockNow" class="clock-now">00:00:00</span>
+    </div>
+
+    <div class="subject-row">
+      <div id="subjectTitle" class="subject-title">—</div>
+      <div id="subjectRoom" class="room-pill empty"></div>
+    </div>
+    <div id="lessonTimeRange" class="lesson-time-range">—</div>
+
+    <div class="timer-box">
+      <span id="timerLabel" class="timer-label">До звонка</span>
+      <span id="timerValue" class="timer-value">00:00</span>
+    </div>
+
+    <div class="progress-track">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+
+    <div class="next-lesson-bar">
+      <span class="next-label">Далее:</span>
+      <span id="nextName" class="next-name">—</span>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <button id="notifyBtn" class="btn" onclick="toggleNotifications()">
+      🔔 Пуш-уведомления (за 2 мин): ВЫКЛ
+    </button>
+    <button class="btn" style="flex: 0 0 auto;" onclick="testAlert()">
+      Тест
+    </button>
+  </div>
+
+  <div class="schedule-card">
+    <div class="day-tabs" id="dayTabs"></div>
+    <div class="lesson-list" id="lessonList"></div>
+  </div>
+</div>
+
+<script>
+  const SCHEDULE = {
+    1: [
+      { name: "Разговоры о важном", room: "103" },
+      { name: "Русский язык", room: "306" },
+      { name: "Физика", room: "302" },
+      { name: "Труды", room: "107" },
+      { name: "Труды", room: "107" },
+      { name: "Английский язык", room: "207" }
+    ],
+    2: [
+      { name: "История", room: "311" },
+      { name: "Русский язык", room: "304" },
+      { name: "Литература", room: "203" },
+      { name: "География", room: "211" },
+      { name: "Башкирский", room: "106" },
+      { name: "Английский", room: "207" },
+      { name: "Геометрия", room: "214" }
+    ],
+    3: [
+      { name: "Алгебра", room: "214" },
+      { name: "Физика", room: "203" },
+      { name: "Русский язык", room: "213" },
+      { name: "История", room: "311" },
+      { name: "Родной", room: "306" },
+      { name: "Английский", room: "207" },
+      { name: "Вероятность", room: "214" }
+    ],
+    4: [
+      { name: "Физра", room: "спорт зал" },
+      { name: "Физра", room: "спорт зал" },
+      { name: "Биология", room: "306" },
+      { name: "Алгебра", room: "214" },
+      { name: "География", room: "211" },
+      { name: "Английский", room: "207" },
+      { name: "Родной", room: "308" }
+    ],
+    5: [
+      { name: "Русский", room: "207" },
+      { name: "Литература", room: "308" },
+      { name: "Алгебра", room: "214" },
+      { name: "Геометрия", room: "214" },
+      { name: "Изо", room: "306/305" },
+      { name: "История", room: "311" }
+    ]
+  };
+
+  const BELLS = [
+    { start: "12:15", end: "12:55" },
+    { start: "13:05", end: "13:45" },
+    { start: "13:55", end: "14:35" },
+    { start: "14:40", end: "15:20" },
+    { start: "15:25", end: "16:05" },
+    { start: "16:10", end: "16:50" },
+    { start: "16:55", end: "17:35" }
+  ];
+
+  const DAY_NAMES = {
+    1: "ПН",
+    2: "ВТ",
+    3: "СР",
+    4: "ЧТ",
+    5: "ПТ"
+  };
+
+  let notificationsEnabled = false;
+  let lastNotifiedKey = "";
+  let selectedTabDay = new Date().getDay();
+  if (selectedTabDay < 1 || selectedTabDay > 5) selectedTabDay = 1;
+
+  function formatRoom(room) {
+    if (!room || !room.trim()) return "";
+    const r = room.trim();
+    return /^[\d/]+$/.test(r) ? `каб. ${r}` : r;
+  }
+
+  function setMainRoom(room) {
+    const pill = document.getElementById("subjectRoom");
+    const formatted = formatRoom(room);
+    if (formatted) {
+      pill.textContent = formatted;
+      pill.classList.remove("empty");
+    } else {
+      pill.textContent = "";
+      pill.classList.add("empty");
+    }
+  }
+
+  function parseTimeToday(timeStr, now) {
+    const [h, m] = timeStr.split(":").map(Number);
+    const d = new Date(now);
+    d.setHours(h, m, 0, 0);
+    return d;
+  }
+
+  function formatCountdown(ms) {
+    if (ms < 0) ms = 0;
+    const totalSec = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    if (hours > 0) {
+      return `${hours}:${pad(mins)}:${pad(secs)}`;
+    }
+    return `${pad(mins)}:${pad(secs)}`;
+  }
+
+  function sendPush(title, body) {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, {
+        body: body,
+        silent: false
+      });
+    }
+  }
+
+  function triggerStartWarning(lessonObj, lessonNum, startTimeStr) {
+    const banner = document.getElementById("alertBanner");
+    const roomStr = formatRoom(lessonObj.room);
+    const roomSuffix = roomStr ? ` (${roomStr})` : "";
+    banner.textContent = `⏰ Через 2 минуты ${lessonNum}-й урок: ${lessonObj.name}${roomSuffix} в ${startTimeStr}`;
+    banner.classList.add("active");
+
+    if (notificationsEnabled) {
+      sendPush(
+        "Через 2 минуты начало урока!",
+        `${lessonNum}-й урок: ${lessonObj.name}${roomSuffix} (в ${startTimeStr})`
+      );
+    }
+  }
+
+  function triggerEndWarning(lessonObj, lessonNum, endTimeStr, nextLessonObj) {
+    const banner = document.getElementById("alertBanner");
+    let nextText = "";
+    if (nextLessonObj) {
+      const nextRoom = formatRoom(nextLessonObj.room);
+      nextText = ` · Далее: ${nextLessonObj.name}${nextRoom ? " (" + nextRoom + ")" : ""}`;
+    } else {
+      nextText = " · Это последний урок!";
+    }
+    banner.textContent = `🔔 До конца ${lessonNum}-го урока (${lessonObj.name}) осталось 2 минуты${nextText}`;
+    banner.classList.add("active");
+
+    if (notificationsEnabled) {
+      sendPush(
+        "Через 2 минуты звонок с урока!",
+        `Заканчивается ${lessonNum}-й урок: ${lessonObj.name} (в ${endTimeStr})${nextText}`
+      );
+    }
+  }
+
+  function testAlert() {
+    if (!notificationsEnabled) {
+      toggleNotifications(true);
+    }
+    triggerEndWarning({ name: "Алгебра", room: "214" }, 1, "12:55", { name: "Физика", room: "203" });
+    setTimeout(() => {
+      document.getElementById("alertBanner").classList.remove("active");
+    }, 5000);
+  }
+
+  async function toggleNotifications(forceOn = false) {
+    const btn = document.getElementById("notifyBtn");
+    if (!notificationsEnabled || forceOn) {
+      if ("Notification" in window && Notification.permission !== "granted") {
+        await Notification.requestPermission();
+      }
+      notificationsEnabled = true;
+      btn.textContent = "🔔 Пуш-уведомления (за 2 мин): ВКЛ";
+      btn.classList.add("active-toggle");
+    } else {
+      notificationsEnabled = false;
+      btn.textContent = "🔔 Пуш-уведомления (за 2 мин): ВЫКЛ";
+      btn.classList.remove("active-toggle");
+    }
+  }
+
+  function renderTabs(activeLessonIndex, todayDay) {
+    const tabsEl = document.getElementById("dayTabs");
+    tabsEl.innerHTML = "";
+    [1, 2, 3, 4, 5].forEach((d) => {
+      const btn = document.createElement("button");
+      btn.className = "day-tab" + (d === selectedTabDay ? " selected" : "");
+      btn.textContent = DAY_NAMES[d];
+      btn.onclick = () => {
+        selectedTabDay = d;
+        renderTabs(activeLessonIndex, todayDay);
+        renderLessonList(activeLessonIndex, todayDay);
+      };
+      tabsEl.appendChild(btn);
+    });
+  }
+
+  function renderLessonList(activeLessonIndex, todayDay) {
+    const listEl = document.getElementById("lessonList");
+    listEl.innerHTML = "";
+    const lessons = SCHEDULE[selectedTabDay] || [];
+
+    lessons.forEach((subjObj, idx) => {
+      const item = document.createElement("div");
+      const isCurrent = selectedTabDay === todayDay && idx === activeLessonIndex;
+      item.className = "lesson-item" + (isCurrent ? " current" : "");
+      const bell = BELLS[idx] ? `${BELLS[idx].start} – ${BELLS[idx].end}` : "";
+      const roomFormatted = formatRoom(subjObj.room);
+      const roomClass = roomFormatted ? "lesson-room" : "lesson-room empty";
+
+      item.innerHTML = `
+        <div class="lesson-left">
+          <span class="lesson-num">${idx + 1}</span>
+          <span class="lesson-name">${subjObj.name}</span>
+        </div>
+        <div class="lesson-right">
+          <span class="${roomClass}">${roomFormatted}</span>
+          <span class="lesson-time">${bell}</span>
+        </div>
+      `;
+      listEl.appendChild(item);
+    });
+  }
+
+  let lastRenderedState = "";
+
+  function updateWidget() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    document.getElementById("clockNow").textContent =
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+    const day = now.getDay();
+    const lessons = SCHEDULE[day] || [];
+
+    const widgetCard = document.getElementById("widgetCard");
+    const statusBadge = document.getElementById("statusBadge");
+    const subjectTitle = document.getElementById("subjectTitle");
+    const lessonTimeRange = document.getElementById("lessonTimeRange");
+    const timerLabel = document.getElementById("timerLabel");
+    const timerValue = document.getElementById("timerValue");
+    const progressFill = document.getElementById("progressFill");
+    const nextName = document.getElementById("nextName");
+    const alertBanner = document.getElementById("alertBanner");
+
+    let activeLessonIndex = -1;
+    let isWarning = false;
+
+    if (lessons.length === 0) {
+      statusBadge.textContent = "ВЫХОДНОЙ";
+      subjectTitle.textContent = "Уроков нет";
+      setMainRoom("");
+      lessonTimeRange.textContent = "Отдыхай перед новой неделей";
+      timerLabel.textContent = "Статус";
+      timerValue.textContent = "Свободен";
+      progressFill.style.width = "100%";
+      nextName.textContent = `Понедельник: ${SCHEDULE[1][0].name} (каб. ${SCHEDULE[1][0].room})`;
+      alertBanner.classList.remove("active");
+    } else {
+      let found = false;
+
+      for (let i = 0; i < lessons.length; i++) {
+        const start = parseTimeToday(BELLS[i].start, now);
+        const end = parseTimeToday(BELLS[i].end, now);
+
+        // До начала урока (утро или перемена)
+        if (now < start) {
+          found = true;
+          const diffMs = start - now;
+          const prevEnd = i > 0 ? parseTimeToday(BELLS[i - 1].end, now) : new Date(start.getTime() - 30 * 60000);
+          const totalBreak = start - prevEnd;
+          const pct = Math.min(100, Math.max(0, ((now - prevEnd) / totalBreak) * 100));
+
+          statusBadge.textContent = i === 0 ? "ДО НАЧАЛА УРОКОВ" : `ПЕРЕМЕНА • ДАЛЕЕ ${i + 1} УРОК`;
+          subjectTitle.textContent = lessons[i].name;
+          setMainRoom(lessons[i].room);
+          lessonTimeRange.textContent = `${i + 1}-й урок начнётся в ${BELLS[i].start} (до ${BELLS[i].end})`;
+          timerLabel.textContent = "До начала урока";
+          timerValue.textContent = formatCountdown(diffMs);
+          progressFill.style.width = `${pct}%`;
+
+          if (lessons[i + 1]) {
+            const nextRoom = formatRoom(lessons[i + 1].room);
+            nextName.textContent = `${lessons[i + 1].name}${nextRoom ? " · " + nextRoom : ""} (${BELLS[i + 1].start})`;
+          } else {
+            nextName.textContent = "Конец учебного дня";
+          }
+
+          // Пуш за 2 минуты до начала урока
+          if (diffMs <= 120000 && diffMs > 0) {
+            isWarning = true;
+            const notifyKey = `${now.toDateString()}-start-${i}`;
+            if (lastNotifiedKey !== notifyKey) {
+              lastNotifiedKey = notifyKey;
+              triggerStartWarning(lessons[i], i + 1, BELLS[i].start);
+            }
+          } else {
+            alertBanner.classList.remove("active");
+          }
+          break;
+        }
+
+        // Идет урок
+        if (now >= start && now <= end) {
+          found = true;
+          activeLessonIndex = i;
+          const diffMs = end - now;
+          const totalLesson = end - start;
+          const pct = Math.min(100, Math.max(0, ((now - start) / totalLesson) * 100));
+
+          statusBadge.textContent = `ИДЁТ ${i + 1}-Й УРОК`;
+          subjectTitle.textContent = lessons[i].name;
+          setMainRoom(lessons[i].room);
+          lessonTimeRange.textContent = `${BELLS[i].start} – ${BELLS[i].end}`;
+          timerLabel.textContent = "До конца урока";
+          timerValue.textContent = formatCountdown(diffMs);
+          progressFill.style.width = `${pct}%`;
+
+          if (lessons[i + 1]) {
+            const nextRoom = formatRoom(lessons[i + 1].room);
+            nextName.textContent = `${lessons[i + 1].name}${nextRoom ? " · " + nextRoom : ""} (${BELLS[i + 1].start})`;
+          } else {
+            nextName.textContent = "Домой";
+          }
+
+          // Пуш за 2 минуты до конца урока
+          if (diffMs <= 120000 && diffMs > 0) {
+            isWarning = true;
+            const notifyKey = `${now.toDateString()}-end-${i}`;
+            if (lastNotifiedKey !== notifyKey) {
+              lastNotifiedKey = notifyKey;
+              triggerEndWarning(lessons[i], i + 1, BELLS[i].end, lessons[i + 1] || null);
+            }
+          } else {
+            alertBanner.classList.remove("active");
+          }
+          break;
+        }
+      }
+
+      if (!found) {
+        statusBadge.textContent = "УРОКИ ЗАКОНЧИЛИСЬ";
+        subjectTitle.textContent = "На сегодня всё";
+        setMainRoom("");
+        lessonTimeRange.textContent = `Занятия завершились в ${BELLS[lessons.length - 1].end}`;
+        timerLabel.textContent = "Статус";
+        timerValue.textContent = "Отдых";
+        progressFill.style.width = "100%";
+        if (day < 5) {
+          const tomorrowFirst = SCHEDULE[day + 1][0];
+          const tRoom = formatRoom(tomorrowFirst.room);
+          nextName.textContent = `${tomorrowFirst.name}${tRoom ? " · " + tRoom : ""} (завтра)`;
+        } else {
+          nextName.textContent = "Выходные";
+        }
+        alertBanner.classList.remove("active");
+      }
+    }
+
+    if (isWarning) {
+      widgetCard.classList.add("warning-mode");
+    } else {
+      widgetCard.classList.remove("warning-mode");
+    }
+
+    const renderKey = `${day}-${activeLessonIndex}`;
+    if (renderKey !== lastRenderedState) {
+      lastRenderedState = renderKey;
+      renderTabs(activeLessonIndex, day);
+      renderLessonList(activeLessonIndex, day);
+    }
+  }
+
+  updateWidget();
+  setInterval(updateWidget, 1000);
+</script>
+</body>
+</html>
